@@ -1,0 +1,11 @@
+# CLASP credentials and tokens
+.clasprc.json
+
+# OAuth tokens
+.clasp.json
+
+# Node modules if you add any dependencies
+node_modules/
+
+# macOS
+.DS_Store

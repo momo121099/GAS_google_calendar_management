@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Sheet to Calendar Sync</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      max-width: 900px;
+      width: 100%;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #4285F4 0%, #34A853 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 2em;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      font-size: 1.1em;
+      opacity: 0.9;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .instructions {
+      background: #f8f9fa;
+      border-left: 4px solid #4285F4;
+      padding: 20px;
+      margin-bottom: 30px;
+      border-radius: 8px;
+    }
+
+    .instructions h2 {
+      color: #4285F4;
+      margin-bottom: 15px;
+      font-size: 1.4em;
+    }
+
+    .instructions ol {
+      margin-left: 20px;
+    }
+
+    .instructions li {
+      margin: 10px 0;
+      line-height: 1.6;
+    }
+
+    .instructions strong {
+      color: #34A853;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 30px;
+    }
+
+    .btn {
+      padding: 15px 30px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-primary {
+      background: #4285F4;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #357ae8;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(66, 133, 244, 0.3);
+    }
+
+    .btn-success {
+      background: #34A853;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #2d9348;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(52, 168, 83, 0.3);
+    }
+
+    .btn-info {
+      background: #FBBC04;
+      color: #333;
+    }
+
+    .btn-info:hover {
+      background: #f9ab00;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(251, 188, 4, 0.3);
+    }
+
+    #status {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    #status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      display: block;
+    }
+
+    #status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+      display: block;
+    }
+
+    .events-table {
+      margin-top: 30px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    th {
+      background: #4285F4;
+      color: white;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    tr:hover {
+      background: #f8f9fa;
+    }
+
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+
+    .status-synced {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status-error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+    }
+
+    @media (max-width: 600px) {
+      .header h1 {
+        font-size: 1.5em;
+      }
+
+      .header p {
+        font-size: 0.9em;
+      }
+
+      .content {
+        padding: 20px;
+      }
+
+      .btn {
+        padding: 12px 20px;
+        font-size: 0.9em;
+      }
+
+      .button-group {
+        flex-direction: column;
+      }
+
+      table {
+        font-size: 0.85em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📅 Google Sheet to Calendar Sync</h1>
+      <p>Automatically sync your events from Google Sheets to Google Calendar</p>
+    </div>
+
+    <div class="content">
+      <div class="instructions">
+        <h2>How to Use</h2>
+        <ol>
+          <li>Click <strong>"Open Google Sheet"</strong> to access your events spreadsheet</li>
+          <li>Add your events with:
+            <ul style="margin-left: 20px; margin-top: 5px;">
+              <li>Event Name</li>
+              <li>Event Date (YYYY-MM-DD format or use date picker)</li>
+              <li>Start Time (HH:MM format, e.g., 09:30)</li>
+              <li>End Time (HH:MM format, e.g., 10:30)</li>
+            </ul>
+          </li>
+          <li>In the <strong>"Action"</strong> column, select from dropdown:
+            <ul style="margin-left: 20px; margin-top: 5px;">
+              <li><strong>Sync</strong> - Add event to Google Calendar</li>
+              <li><strong>Remove</strong> - Delete event from Google Calendar</li>
+            </ul>
+          </li>
+          <li>The <strong>"Status"</strong> column will update automatically</li>
+          <li>First time: Click <strong>"Grant Calendar Permissions"</strong> in the sheet menu</li>
+        </ol>
+      </div>
+
+      <div class="button-group">
+        <button class="btn btn-primary" onclick="openSheet()">📊 Open Google Sheet</button>
+        <button class="btn btn-success" onclick="viewEvents()">👀 View All Events</button>
+        <button class="btn btn-info" onclick="showInstructions()">ℹ️ Show Instructions</button>
+      </div>
+
+      <div id="status"></div>
+
+      <div class="events-table" id="eventsContainer" style="display: none;">
+        <h2 style="margin-bottom: 15px; color: #333;">Your Events</h2>
+        <div id="eventsContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openSheet() {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            window.open(result.url, '_blank');
+          } else {
+            showStatus('Error: ' + result.message, 'error');
+          }
+        })
+        .withFailureHandler(function(error) {
+          showStatus('Error: ' + error.message, 'error');
+        })
+        .getSheetUrl();
+    }
+
+    function viewEvents() {
+      const container = document.getElementById('eventsContainer');
+      const content = document.getElementById('eventsContent');
+
+      content.innerHTML = '<div class="loading">Loading events...</div>';
+      container.style.display = 'block';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            if (result.events.length === 0) {
+              content.innerHTML = '<p style="text-align: center; padding: 20px; color: #666;">No events found. Add events to your Google Sheet!</p>';
+            } else {
+              displayEvents(result.events);
+            }
+          } else {
+            content.innerHTML = '<p style="text-align: center; padding: 20px; color: #d32f2f;">Error: ' + result.message + '</p>';
+          }
+        })
+        .withFailureHandler(function(error) {
+          content.innerHTML = '<p style="text-align: center; padding: 20px; color: #d32f2f;">Error: ' + error.message + '</p>';
+        })
+        .getEvents();
+    }
+
+    function displayEvents(events) {
+      let html = '<table><thead><tr>';
+      html += '<th>Event Name</th>';
+      html += '<th>Date</th>';
+      html += '<th>Start</th>';
+      html += '<th>End</th>';
+      html += '<th>Status</th>';
+      html += '</tr></thead><tbody>';
+
+      events.forEach(function(event) {
+        html += '<tr>';
+        html += '<td>' + (event['Event Name'] || '') + '</td>';
+        html += '<td>' + formatDate(event['Event Date']) + '</td>';
+        html += '<td>' + (event['Start Time'] || '') + '</td>';
+        html += '<td>' + (event['End Time'] || '') + '</td>';
+        html += '<td>' + getStatusBadge(event['Status']) + '</td>';
+        html += '</tr>';
+      });
+
+      html += '</tbody></table>';
+      document.getElementById('eventsContent').innerHTML = html;
+    }
+
+    function formatDate(dateValue) {
+      if (!dateValue) return '';
+
+      const date = new Date(dateValue);
+      if (isNaN(date.getTime())) return dateValue;
+
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    function getStatusBadge(status) {
+      if (!status) {
+        return '<span class="status-badge status-pending">Pending</span>';
+      }
+
+      if (status.includes('Synced')) {
+        return '<span class="status-badge status-synced">' + status + '</span>';
+      }
+
+      if (status.includes('Error')) {
+        return '<span class="status-badge status-error">' + status + '</span>';
+      }
+
+      return '<span class="status-badge">' + status + '</span>';
+    }
+
+    function showStatus(message, type) {
+      const statusDiv = document.getElementById('status');
+      statusDiv.textContent = message;
+      statusDiv.className = type;
+      statusDiv.style.display = 'block';
+
+      setTimeout(function() {
+        statusDiv.style.display = 'none';
+      }, 5000);
+    }
+
+    function showInstructions() {
+      alert('Instructions:\n\n' +
+        '1. Open the Google Sheet\n' +
+        '2. Add event details in each row\n' +
+        '3. Select "Sync" in the Action column to add to calendar\n' +
+        '4. Select "Remove" to delete from calendar\n' +
+        '5. First time: Grant calendar permissions via the menu\n\n' +
+        'Date format: YYYY-MM-DD (e.g., 2025-12-20)\n' +
+        'Time format: HH:MM (e.g., 14:30)');
+    }
+
+    // Load events on page load if in modal
+    window.onload = function() {
+      if (window.location !== window.parent.location) {
+        // We're in an iframe/modal, auto-load events
+        setTimeout(viewEvents, 500);
+      }
+    };
+  </script>
+</body>
+</html>
